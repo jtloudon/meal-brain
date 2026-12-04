@@ -6,7 +6,7 @@ import { createClient } from '@supabase/supabase-js';
  *
  * - Top section: recipes added since the last digest was sent.
  * - Bottom section: recipes added in the last 30 days that were already reported.
- * - Always sends (a "nothing new" email doubles as a heartbeat).
+ * - Always sends (a "no new recipes lately" email doubles as a heartbeat).
  * - The DB queries double as a keep-alive so the free Supabase project never pauses.
  *
  * Env: CRON_SECRET, RESEND_API_KEY, DIGEST_TO_EMAIL, SUPABASE_SERVICE_ROLE_KEY
@@ -86,7 +86,7 @@ export async function GET(request: NextRequest) {
     const subject =
       newRecipes.length > 0
         ? `MealBrain: ${newRecipes.length} new recipe${newRecipes.length === 1 ? '' : 's'}`
-        : 'MealBrain: nothing new, all systems up';
+        : 'MealBrain: no new recipes lately';
 
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -162,7 +162,7 @@ function renderEmail(newRecipes: DigestRecipe[], recent: DigestRecipe[], since: 
   const newSection =
     newRecipes.length > 0
       ? `<table width="100%" cellpadding="0" cellspacing="0">${newRecipes.map((r) => recipeRow(r, appUrl, true)).join('')}</table>`
-      : `<p style="color:#777;font-size:14px;margin:8px 0">Nothing new since ${fmtDate(since)}. The app is up and the database is awake.</p>`;
+      : `<p style="color:#777;font-size:14px;margin:8px 0">No new recipes lately.</p>`;
 
   const recentSection =
     recent.length > 0
@@ -170,14 +170,22 @@ function renderEmail(newRecipes: DigestRecipe[], recent: DigestRecipe[], since: 
          <table width="100%" cellpadding="0" cellspacing="0">${recent.map((r) => recipeRow(r, appUrl, false)).join('')}</table>`
       : '';
 
+  // Brand hero, matching the splash/login screens. background-color is the fallback
+  // for clients that strip CSS gradients (e.g. Outlook desktop).
+  const hero = `<div style="background-color:#FF4B9E;background-image:linear-gradient(135deg,#FF6B35 0%,#FF4B9E 50%,#9B59B6 100%);border-radius:12px 12px 0 0;padding:28px 20px;text-align:center;color:#fff">
+      <img src="${esc(appUrl)}/apple-touch-icon.png" width="48" height="48" alt="" style="display:block;margin:0 auto 8px;border-radius:12px;border:1px solid rgba(255,255,255,.4)">
+      <div style="font-weight:700;font-size:24px;letter-spacing:-.01em;color:#fff">MealBrain</div>
+      <div style="font-size:12px;font-style:italic;color:#fff;opacity:.9;margin-top:2px">An AI sous chef you control - helpful, never bossy</div>
+    </div>`;
+
   return `<!doctype html><html><body style="margin:0;background:#fafafa;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif">
   <div style="max-width:560px;margin:0 auto;padding:24px 16px">
-    <div style="background:#f97316;color:#fff;border-radius:12px 12px 0 0;padding:16px 20px;font-weight:700;font-size:18px">MealBrain</div>
+    ${hero}
     <div style="background:#fff;border-radius:0 0 12px 12px;padding:20px">
-      <h2 style="font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#f97316;margin:0 0 4px">New since ${fmtDate(since)}</h2>
+      <h2 style="font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:#FF4B9E;margin:0 0 4px">New since ${fmtDate(since)}</h2>
       ${newSection}
       ${recentSection}
-      <p style="margin:28px 0 0"><a href="${esc(appUrl)}/recipes" style="color:#f97316;font-size:14px;text-decoration:none;font-weight:600">Open MealBrain &rarr;</a></p>
+      <p style="margin:28px 0 0"><a href="${esc(appUrl)}/recipes" style="color:#FF4B9E;font-size:14px;text-decoration:none;font-weight:600">Open MealBrain &rarr;</a></p>
     </div>
   </div></body></html>`;
 }

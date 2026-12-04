@@ -262,7 +262,7 @@ household_invite_uses (
 **Key choices:**
 - **Twice weekly, not weekly:** a weekly run sits right at Supabase's 7-day pause threshold. Max gap is now 4 days.
 - **Stateful "since last time":** `digest_state.last_sent_at` (RLS on, no policies, service role only). It only advances after Resend accepts the email, so a missed or failed run rolls into the next one instead of dropping recipes.
-- **Always sends:** a "nothing new, all systems up" email is a heartbeat. A missing email = something is broken.
+- **Always sends:** a "no new recipes lately" email is a heartbeat. A missing email = something is broken.
 - **Household-scoped:** looks up `DIGEST_TO_EMAIL` in `users` to get the household, so other households' seed recipes are excluded.
 - **Resend via plain `fetch`** (no SDK dependency), from `onboarding@resend.dev`. Without a verified domain Resend only delivers to the Resend account's own email, which is fine for a self-newsletter.
 - **Auth:** Vercel Cron sends `Authorization: Bearer $CRON_SECRET`; anything else gets 401.
