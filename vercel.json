@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/recipe-digest",
+      "schedule": "0 14 * * 1,4"
+    }
+  ]
+}

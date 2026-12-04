@@ -253,6 +253,26 @@ household_invite_uses (
 
 ---
 
+## Recipe Digest Email + Keep-Alive (Added 2026-12-04)
+
+**Problem:** On 2026-12-04 the free-tier Supabase project was paused for inactivity. Paused projects lose their DNS record, so every server request failed with `getaddrinfo ENOTFOUND` and the app was down with no warning.
+
+**Decision:** A Vercel Cron job (`vercel.json`, Mon + Thu 14:00 UTC) calls `GET /api/cron/recipe-digest`, which emails the owner a digest: recipes added since the last digest (top) and the rest of the last 30 days (bottom). Its DB queries keep the project active, so the keep-alive comes free with something useful.
+
+**Key choices:**
+- **Twice weekly, not weekly:** a weekly run sits right at Supabase's 7-day pause threshold. Max gap is now 4 days.
+- **Stateful "since last time":** `digest_state.last_sent_at` (RLS on, no policies, service role only). It only advances after Resend accepts the email, so a missed or failed run rolls into the next one instead of dropping recipes.
+- **Always sends:** a "nothing new, all systems up" email is a heartbeat. A missing email = something is broken.
+- **Household-scoped:** looks up `DIGEST_TO_EMAIL` in `users` to get the household, so other households' seed recipes are excluded.
+- **Resend via plain `fetch`** (no SDK dependency), from `onboarding@resend.dev`. Without a verified domain Resend only delivers to the Resend account's own email, which is fine for a self-newsletter.
+- **Auth:** Vercel Cron sends `Authorization: Bearer $CRON_SECRET`; anything else gets 401.
+
+**Env vars (Vercel):** `CRON_SECRET`, `RESEND_API_KEY`, `DIGEST_TO_EMAIL`, `SUPABASE_SERVICE_ROLE_KEY` (existing).
+
+**Alternatives considered:** GitHub Actions `pg_dump` backup as keep-alive (repo is public, so backups would need a separate private repo; deferred); plain ping endpoint (works, but silent); Supabase Pro ($25/mo, no pauses).
+
+---
+
 ## Major Components
 
 **Frontend** (Next.js):
