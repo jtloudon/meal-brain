@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { readFileSync } from 'fs';
+import path from 'path';
 
 /**
  * Recipe digest email (Vercel Cron, Mon + Thu).
@@ -18,6 +20,9 @@ const STATE_ID = 'recipe_digest';
 const DEFAULT_LOOKBACK_DAYS = 4; // first run only, before any state exists
 const RECENT_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
+const LOGO_CID = 'mealbrain-logo';
+// Bundled into this function via outputFileTracingIncludes in next.config.js
+const LOGO_PATH = path.join(process.cwd(), 'public', 'favicon-96x96.png');
 
 type DigestRecipe = {
   id: string;
@@ -82,7 +87,11 @@ export async function GET(request: NextRequest) {
     const newRecipes = all.filter((r) => new Date(r.created_at) > since);
     const recentRecipes = all.filter((r) => new Date(r.created_at) <= since);
 
-    const appUrl = new URL(request.url).origin;
+    // Use the stable production domain. request.url can be a per-deployment *.vercel.app
+    // host behind Vercel Deployment Protection, which breaks links for anyone not logged in.
+    const appUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : new URL(request.url).origin;
     const subject =
       newRecipes.length > 0
         ? `MealBrain: ${newRecipes.length} new recipe${newRecipes.length === 1 ? '' : 's'}`
@@ -96,6 +105,14 @@ export async function GET(request: NextRequest) {
         to: [toEmail],
         subject,
         html: renderEmail(newRecipes, recentRecipes, since, appUrl),
+        // Inline (cid:) logo so it renders without fetching a remote URL
+        attachments: [
+          {
+            filename: 'mealbrain.png',
+            content: readFileSync(LOGO_PATH).toString('base64'),
+            content_id: LOGO_CID,
+          },
+        ],
       }),
     });
     if (!res.ok) throw new Error(`Resend failed (${res.status}): ${await res.text()}`);
@@ -173,7 +190,7 @@ function renderEmail(newRecipes: DigestRecipe[], recent: DigestRecipe[], since: 
   // Brand hero, matching the splash/login screens. background-color is the fallback
   // for clients that strip CSS gradients (e.g. Outlook desktop).
   const hero = `<div style="background-color:#FF4B9E;background-image:linear-gradient(135deg,#FF6B35 0%,#FF4B9E 50%,#9B59B6 100%);border-radius:12px 12px 0 0;padding:28px 20px;text-align:center;color:#fff">
-      <img src="${esc(appUrl)}/apple-touch-icon.png" width="48" height="48" alt="" style="display:block;margin:0 auto 8px;border-radius:12px;border:1px solid rgba(255,255,255,.4)">
+      <img src="cid:${LOGO_CID}" width="48" height="48" alt="" style="display:block;margin:0 auto 8px;border-radius:12px;border:1px solid rgba(255,255,255,.4)">
       <div style="font-weight:700;font-size:24px;letter-spacing:-.01em;color:#fff">MealBrain</div>
       <div style="font-size:12px;font-style:italic;color:#fff;opacity:.9;margin-top:2px">An AI sous chef you control - helpful, never bossy</div>
     </div>`;

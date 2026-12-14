@@ -24,6 +24,11 @@ const nextConfig = {
 
   // Disable static optimization for now (authenticated app)
   output: 'standalone',
+
+  // Ship the logo with the digest function so it can be attached inline to the email
+  outputFileTracingIncludes: {
+    '/api/cron/recipe-digest': ['./public/favicon-96x96.png'],
+  },
 };
 
 module.exports = nextConfig;

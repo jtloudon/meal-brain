@@ -266,6 +266,8 @@ household_invite_uses (
 - **Household-scoped:** looks up `DIGEST_TO_EMAIL` in `users` to get the household, so other households' seed recipes are excluded.
 - **Resend via plain `fetch`** (no SDK dependency), from `onboarding@resend.dev`. Without a verified domain Resend only delivers to the Resend account's own email, which is fine for a self-newsletter.
 - **Auth:** Vercel Cron sends `Authorization: Bearer $CRON_SECRET`; anything else gets 401.
+- **Links use `VERCEL_PROJECT_PRODUCTION_URL`, not `request.url`:** the cron request can arrive on a per-deployment `*.vercel.app` host behind Vercel Deployment Protection, so links and images built from it redirect to the Vercel login for anyone not signed in (found 2026-12-14: the logo showed as a broken image). `NEXT_PUBLIC_APP_URL` is not used because `next.config.js` defaults it to localhost.
+- **Logo is an inline `cid:` attachment**, not a remote URL, so it renders without any fetch. `data:` URIs were rejected because Gmail and Outlook strip them. `public/favicon-96x96.png` is bundled into the function via `outputFileTracingIncludes`.
 
 **Env vars (Vercel):** `CRON_SECRET`, `RESEND_API_KEY`, `DIGEST_TO_EMAIL`, `SUPABASE_SERVICE_ROLE_KEY` (existing).
 
