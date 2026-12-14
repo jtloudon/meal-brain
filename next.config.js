@@ -27,7 +27,7 @@ const nextConfig = {
 
   // Ship the logo with the digest function so it can be attached inline to the email
   outputFileTracingIncludes: {
-    '/api/cron/recipe-digest': ['./public/favicon-96x96.png'],
+    '/api/cron/recipe-digest': ['./public/apple-touch-icon.png'],
   },
 };
 

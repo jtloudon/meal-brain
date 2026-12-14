@@ -22,7 +22,7 @@ const RECENT_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const LOGO_CID = 'mealbrain-logo';
 // Bundled into this function via outputFileTracingIncludes in next.config.js
-const LOGO_PATH = path.join(process.cwd(), 'public', 'favicon-96x96.png');
+const LOGO_PATH = path.join(process.cwd(), 'public', 'apple-touch-icon.png');
 
 type DigestRecipe = {
   id: string;
@@ -190,7 +190,9 @@ function renderEmail(newRecipes: DigestRecipe[], recent: DigestRecipe[], since: 
   // Brand hero, matching the splash/login screens. background-color is the fallback
   // for clients that strip CSS gradients (e.g. Outlook desktop).
   const hero = `<div style="background-color:#FF4B9E;background-image:linear-gradient(135deg,#FF6B35 0%,#FF4B9E 50%,#9B59B6 100%);border-radius:12px 12px 0 0;padding:28px 20px;text-align:center;color:#fff">
-      <img src="cid:${LOGO_CID}" width="48" height="48" alt="" style="display:block;margin:0 auto 8px;border-radius:12px;border:1px solid rgba(255,255,255,.4)">
+      <table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:0 auto 8px"><tr><td align="center" width="48" height="48" style="width:48px;height:48px">
+        <img src="cid:${LOGO_CID}" width="48" height="48" alt="" style="display:block;width:48px;height:48px;max-width:48px;border-radius:12px;border:1px solid rgba(255,255,255,.4)">
+      </td></tr></table>
       <div style="font-weight:700;font-size:24px;letter-spacing:-.01em;color:#fff">MealBrain</div>
       <div style="font-size:12px;font-style:italic;color:#fff;opacity:.9;margin-top:2px">An AI sous chef you control - helpful, never bossy</div>
     </div>`;
